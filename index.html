@@ -1,0 +1,816 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Clustered Bar Chart Practice</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f7f9fa;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            justify-content: center;
+        }
+
+        /* --- Page 1: Intro Screen Layout --- */
+        .intro-screen {
+            max-width: 900px;
+            width: 100%;
+            text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-sizing: border-box;
+        }
+
+        .intro-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #000;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #000;
+            padding-bottom: 5px;
+            display: inline-block;
+        }
+
+        .intro-instructions {
+            color: #555;
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            max-width: 750px;
+            text-align: left;
+        }
+
+        .video-container {
+            width: 100%;
+            max-width: 700px;
+            height: 380px;
+            background-color: #000;
+            border-radius: 6px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+            .video-container video {
+                width: 100%;
+                height: 100%;
+                border-radius: 6px;
+                object-fit: cover;
+            }
+
+        /* --- Page 2: Main Application Layout --- */
+        .main-app-wrapper {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 1300px;
+            transform: scale(0.85);
+            transform-origin: top center;
+            margin-bottom: -80px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        h2 {
+            color: #666;
+            font-weight: 400;
+            margin-top: 0;
+            margin-bottom: 25px;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            align-items: center;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* Table Styling */
+        .table-container {
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 20px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 15px;
+        }
+
+        th {
+            background-color: #bcbcbc;
+            color: #000;
+            font-weight: bold;
+            padding: 10px;
+            border: 2px solid #000;
+            text-align: center;
+        }
+
+        td {
+            padding: 8px 10px;
+            border: 1px solid #000;
+            text-align: right;
+        }
+
+            td:first-child {
+                text-align: left;
+                font-weight: bold;
+                background-color: #f1f1f1;
+            }
+
+        /* Chart Layout Architecture */
+        .chart-container {
+            display: flex;
+            position: relative;
+            height: 600px;
+            padding-bottom: 40px;
+        }
+
+        /* Y-Axis Layout configuration */
+        .y-axis {
+            position: relative;
+            width: 100px;
+            height: 500px;
+            border-right: 3px solid #000;
+        }
+
+        .tick {
+            position: absolute;
+            right: 0px;
+            width: 0px;
+            height: 3px;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 15px;
+            font-size: 13px;
+            font-weight: bold;
+            transform: translateY(1.5px);
+        }
+
+        /* Grouped Chart Bars Canvas Base Line */
+        .bars-area {
+            display: flex;
+            align-items: flex-end;
+            height: 500px;
+            padding-left: 10px;
+            padding-right: 10px;
+            border-bottom: 3px solid #000;
+            position: relative;
+        }
+
+        /* Live Dotted Height Guideline Tracking Line */
+        .height-guideline {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 0;
+            border-top: 2px dotted #222;
+            pointer-events: none;
+            display: none;
+            z-index: 10;
+        }
+
+        /* Cluster Group Wrappers */
+        .year-group-cluster {
+            display: flex;
+            align-items: flex-end;
+            height: 100%;
+            gap: 10px;
+            padding-left: 20px;
+            padding-right: 20px;
+            position: relative;
+        }
+
+            /* Vertical Divider Line to segment groups safely */
+            .year-group-cluster:not(:last-of-type)::after {
+                content: '';
+                position: absolute;
+                right: 0;
+                bottom: 0;
+                width: 1px;
+                height: 100%;
+                border-right: 3px dashed #ccc;
+                pointer-events: none;
+            }
+
+        /* Label anchor placed directly underneath each Year Cluster group */
+        .year-group-label {
+            position: absolute;
+            bottom: -35px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-weight: bold;
+            font-size: 16px;
+            color: #333;
+        }
+
+        .bar-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 70px;
+            height: 100%;
+            justify-content: flex-end;
+            position: relative;
+        }
+
+        /* Floating value tag styled cleanly above each individual active bar */
+        .bar-value-bubble {
+            position: absolute;
+            font-size: 11px;
+            font-weight: bold;
+            background: #222;
+            color: white;
+            padding: 3px 5px;
+            border-radius: 4px;
+            white-space: nowrap;
+            bottom: 0px;
+            display: none;
+            z-index: 12;
+            pointer-events: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+        }
+
+            .bar-value-bubble::after {
+                content: '';
+                position: absolute;
+                bottom: -4px;
+                left: 50%;
+                transform: translateX(-50%);
+                border-width: 4px 4px 0;
+                border-style: solid;
+                border-color: #222 transparent;
+                display: block;
+                width: 0;
+            }
+
+        .bar {
+            width: 32px;
+            height: 0px;
+            border-radius: 1px 1px 0 0;
+            cursor: ns-resize;
+            position: relative;
+            transition: box-shadow 0.2s;
+        }
+
+            .bar.active {
+                box-shadow: 0 0 0 3px #000;
+            }
+
+            .bar::before {
+                content: '';
+                position: absolute;
+                top: -15px;
+                left: 0;
+                right: 0;
+                height: 30px;
+            }
+
+        /* Mini-Dropdown Selectors placed directly beneath each individual sub-bar */
+        .bar-select {
+            position: absolute;
+            bottom: -75px;
+            font-size: 15px;
+            border: 1px solid #000;
+            padding: 4px 2px;
+            width: 70px;
+            text-align: center;
+            background: white;
+            cursor: pointer;
+            z-index: 5;
+        }
+
+        /* Lock Utilities to Freeze Canvas Components After Checking Answers */
+        .locked-component {
+            pointer-events: none !important;
+            opacity: 0.75;
+        }
+
+        .bar.locked-component {
+            cursor: not-allowed;
+            box-shadow: none !important;
+        }
+
+        /* Buttons Styling */
+        .action-button {
+            color: white;
+            font-weight: bold;
+            padding: 12px 40px;
+            font-size: 18px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+            .action-button:active {
+                transform: scale(0.98);
+            }
+
+        .btn-proceed {
+            background-color: #0056b3;
+            border: 1px solid #004085;
+            font-size: 22px;
+            padding: 12px 60px;
+        }
+
+            .btn-proceed:hover {
+                background-color: #004085;
+            }
+
+        .btn-submit {
+            background-color: #28a745;
+            border: 1px solid #1e7e34;
+            width: 220px;
+        }
+
+            .btn-submit:hover {
+                background-color: #218838;
+            }
+
+        .btn-reset {
+            background-color: #007bff;
+            border: 1px solid #0062cc;
+            width: 220px;
+        }
+
+            .btn-reset:hover {
+                background-color: #0069d9;
+            }
+
+        .controls {
+            margin-top: 100px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+            width: 100%;
+        }
+
+        #feedback {
+            margin-top: 25px;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            min-height: 50px;
+            max-width: 700px;
+        }
+
+        .success {
+            color: #28a745;
+        }
+
+        .error {
+            color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="intro-screen" id="intro-screen">
+        <div class="intro-title">Create a Vertical Grouped Bar Chart from a Data Matrix Table</div>
+
+        <div class="intro-instructions">
+            Create a grouped bar chart using the data provided in the table. Use the individual drop-down menus below each column bar to assign the appropriate country value for that respective year. Then, click and drag each bar vertically to match its target numerical value.
+            <br><br>
+            Repeat this process until all country values across all years have been completely aligned. Once finished, scroll down and click "Submit Answer" to analyze your accuracy configuration. Have fun!
+        </div>
+
+        <div class="video-container">
+            <video id="intro-video" src="video/Barchartexp1.mp4" autoplay controls></video>
+        </div>
+
+        <button class="action-button btn-proceed" id="proceed-btn">Proceed</button>
+    </div>
+
+
+    <div class="main-app-wrapper" id="main-app-wrapper">
+
+        <h1>Vertical Grouped Bar Chart</h1>
+        <h2>Sales by Year and Country</h2>
+
+        <div class="container">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Country</th>
+                            <th>2018</th>
+                            <th>2019</th>
+                            <th>2020</th>
+                            <th>2021</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                    </tbody>
+                </table>
+            </div>
+
+
+            <div class="chart-container">
+                <div class="y-axis" id="y-axis"></div>
+                <div class="bars-area" id="bars-area">
+                    <div id="guideline" class="height-guideline"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls" id="action-area">
+            <button id="submit-btn" class="action-button btn-submit">Submit Answer</button>
+        </div>
+
+        <div id="feedback"></div>
+    </div>
+
+    <script>
+        const rawTableMatrix = [
+        { country: 'Canada', '2018': 110000, '2019': 130000, '2020': 100000, '2021': 140000 },
+        { country: 'USA',    '2018': 230000, '2019': 200000, '2020': 170000, '2021': 220000 },
+        { country: 'Mexico', '2018': 80000,  '2019': 90000,  '2020': 110000, '2021': 180000 }
+        ];
+
+        const targetYears = ['2018', '2019', '2020', '2021'];
+        const targetCountries = ['Canada', 'USA', 'Mexico'];
+
+        const countryColors = {
+        'Canada': '#5fa4db',
+        'USA':    '#ed7d31',
+        'Mexico': '#a5a5a5'
+        };
+
+        let targetOptionsPool = [];
+        targetYears.forEach(year => {
+        targetCountries.forEach(country => {
+        const targetRow = rawTableMatrix.find(r => r.country === country);
+        targetOptionsPool.push({
+        optionId: `${country}_${year}`,
+        displayName: `${country}`,
+        yearLabel: year,
+        countryLabel: country,
+        targetValue: targetRow[year],
+        color: countryColors[country]
+        });
+        });
+        });
+
+        const MAX_VAL = 250000;
+        const CHART_HEIGHT = 500;
+        const PIXELS_PER_UNIT = CHART_HEIGHT / MAX_VAL;
+
+        let barStates = Array.from({ length: 12 }, () => ({ selectedId: '', value: 0 }));
+
+        let activeBarIndex = null;
+        let isDragging = false;
+        let isLocked = false;
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSuccessSound() {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+        osc.frequency.setValueAtTime(261.63, now);
+        osc.frequency.setValueAtTime(329.63, now + 0.1);
+        osc.frequency.setValueAtTime(392.00, now + 0.2);
+        osc.frequency.setValueAtTime(523.25, now + 0.3);
+
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+
+        osc.start(now);
+        osc.stop(now + 0.6);
+        }
+
+        const introScreen = document.getElementById('intro-screen');
+        const proceedBtn = document.getElementById('proceed-btn');
+        const mainAppWrapper = document.getElementById('main-app-wrapper');
+
+        const tbody = document.getElementById('table-body');
+        const yAxis = document.getElementById('y-axis');
+        const barsArea = document.getElementById('bars-area');
+        const guideline = document.getElementById('guideline');
+        const actionArea = document.getElementById('action-area');
+        const feedbackDiv = document.getElementById('feedback');
+
+        proceedBtn.addEventListener('click', () => {
+        const introVideo = document.getElementById('intro-video');
+        if (introVideo) {
+        introVideo.pause();
+        }
+        introScreen.style.display = 'none';
+        mainAppWrapper.style.display = 'flex';
+
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        });
+
+        rawTableMatrix.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+        <td>${row.country}</td>
+        <td>$${row['2018'].toLocaleString()}</td>
+        <td>$${row['2019'].toLocaleString()}</td>
+        <td>$${row['2020'].toLocaleString()}</td>
+        <td>$${row['2021'].toLocaleString()}</td>
+        `;
+        tbody.appendChild(tr);
+        });
+
+        for (let i = 50000; i <= MAX_VAL; i += 50000) {
+        const tick = document.createElement('div');
+        tick.className = 'tick';
+        tick.style.bottom = `${i * PIXELS_PER_UNIT}px`;
+        tick.innerHTML = `<span>$${i.toLocaleString()}</span>`;
+        yAxis.appendChild(tick);
+        }
+
+        function updateDropdownOptions() {
+        const globallyClaimedIds = barStates.map(state => state.selectedId);
+
+        for (let i = 0; i < 12; i++) {
+        const selectEl = document.getElementById(`select-${i}`);
+        const currentSavedValue = barStates[i].selectedId;
+        const currentBarGroupYear = targetYears[Math.floor(i / 3)];
+
+        selectEl.innerHTML = '';
+
+        const defaultOpt = document.createElement('option');
+        defaultOpt.value = '';
+        defaultOpt.textContent = 'Input';
+        selectEl.appendChild(defaultOpt);
+
+        targetOptionsPool.forEach(item => {
+        if (item.yearLabel === currentBarGroupYear) {
+        if (!globallyClaimedIds.includes(item.optionId) || item.optionId === currentSavedValue) {
+        const opt = document.createElement('option');
+        opt.value = item.optionId;
+        opt.textContent = item.displayName;
+        if (item.optionId === currentSavedValue) {
+        opt.selected = true;
+        }
+        selectEl.appendChild(opt);
+        }
+        }
+        });
+        }
+        }
+
+        function updateBubble(index) {
+        const bubble = document.getElementById(`bubble-${index}`);
+        const state = barStates[index];
+        if (state.selectedId) {
+        const pixelsHeight = state.value * PIXELS_PER_UNIT;
+        bubble.textContent = `$${state.value.toLocaleString()}`;
+        bubble.style.bottom = `${pixelsHeight + 8}px`;
+        bubble.style.display = 'block';
+        } else {
+        bubble.style.display = 'none';
+        }
+        }
+
+        let logicalBarCounter = 0;
+        targetYears.forEach((year, groupIdx) => {
+        const clusterContainer = document.createElement('div');
+        clusterContainer.className = 'year-group-cluster';
+
+        const groupLabel = document.createElement('div');
+        groupLabel.className = 'year-group-label';
+        groupLabel.textContent = year;
+        clusterContainer.appendChild(groupLabel);
+
+        for (let subIdx = 0; subIdx < 3; subIdx++) {
+        const globalIndexId = logicalBarCounter;
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'bar-wrapper';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'bar-value-bubble';
+        bubble.id = `bubble-${globalIndexId}`;
+        wrapper.appendChild(bubble);
+
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        bar.id = `bar-${globalIndexId}`;
+        bar.style.backgroundColor = '#d1d1d1';
+        bar.style.height = `${barStates[globalIndexId].value * PIXELS_PER_UNIT}px`;
+
+        const select = document.createElement('select');
+        select.className = 'bar-select';
+        select.id = `select-${globalIndexId}`;
+        select.dataset.index = globalIndexId;
+
+        select.addEventListener('change', (e) => {
+        if (isLocked) return;
+        document.querySelectorAll('.bar').forEach(b => b.classList.remove('active'));
+
+        const chosenOptionId = e.target.value;
+        barStates[globalIndexId].selectedId = chosenOptionId;
+
+        if (chosenOptionId) {
+        const optionMeta = targetOptionsPool.find(o => o.optionId === chosenOptionId);
+        bar.style.backgroundColor = optionMeta.color;
+        bar.classList.add('active');
+        activeBarIndex = globalIndexId;
+
+        guideline.style.bottom = `${barStates[globalIndexId].value * PIXELS_PER_UNIT}px`;
+        guideline.style.display = 'block';
+
+        updateBubble(globalIndexId);
+
+        feedbackDiv.innerHTML = `Now drag the highlighted bar up or down to match its target value.`;
+        feedbackDiv.className = '';
+        } else {
+        bar.style.backgroundColor = '#d1d1d1';
+        activeBarIndex = null;
+        guideline.style.display = 'none';
+        updateBubble(globalIndexId);
+        }
+
+        updateDropdownOptions();
+        });
+
+        wrapper.appendChild(bar);
+        wrapper.appendChild(select);
+        clusterContainer.appendChild(wrapper);
+
+        logicalBarCounter++;
+        }
+
+        barsArea.appendChild(clusterContainer);
+        });
+
+        updateDropdownOptions();
+
+        function handleBarResize(e) {
+        if (!isDragging || activeBarIndex === null || isLocked) return;
+
+        const rect = barsArea.getBoundingClientRect();
+        let clickYRelative = rect.bottom - e.clientY;
+        let graphValue = Math.round(clickYRelative / PIXELS_PER_UNIT);
+
+        if (graphValue < 0) graphValue = 0;
+        if (graphValue > MAX_VAL) graphValue = MAX_VAL;
+
+        graphValue = Math.round(graphValue / 10000) * 10000;
+
+        barStates[activeBarIndex].value = graphValue;
+
+        const activeBar = document.getElementById('bar-' + activeBarIndex);
+        const pixelsHeight = graphValue * PIXELS_PER_UNIT;
+
+        activeBar.style.height = pixelsHeight + 'px';
+        guideline.style.bottom = pixelsHeight + 'px';
+
+        updateBubble(activeBarIndex);
+        }
+
+        window.addEventListener('mousedown', (e) => {
+        if (isLocked) return;
+        if (e.target.classList.contains('bar')) {
+        const idStr = e.target.id;
+        const index = parseInt(idStr.split('-')[1]);
+
+        if (barStates[index].selectedId !== '') {
+        isDragging = true;
+        activeBarIndex = index;
+
+        document.querySelectorAll('.bar').forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+
+        guideline.style.bottom = `${barStates[index].value * PIXELS_PER_UNIT}px`;
+        guideline.style.display = 'block';
+
+        updateBubble(index);
+        } else {
+        feedbackDiv.className = 'error';
+        feedbackDiv.innerHTML = "Please select a country from the dropdown menu below the bar first!";
+        }
+        }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+        if (isDragging && !isLocked) {
+        e.preventDefault();
+        handleBarResize(e);
+        }
+        });
+
+        window.addEventListener('mouseup', () => {
+        isDragging = false;
+        });
+
+        function processSubmission() {
+        let errors = [];
+        let totalMatchedCount = 0;
+
+        for (let i = 0; i < 12; i++) {
+        const state = barStates[i];
+        const clusterGroupYear = targetYears[Math.floor(i / 3)];
+
+        if (!state.selectedId) {
+        errors.push(`Year group <strong>${clusterGroupYear}</strong> has incomplete unassigned country columns.`);
+        continue;
+        }
+
+        totalMatchedCount++;
+
+        const targetMetaRule = targetOptionsPool.find(o => o.optionId === state.selectedId);
+        if (targetMetaRule) {
+        if (state.value !== targetMetaRule.targetValue) {
+        errors.push(`<strong>${targetMetaRule.countryLabel} (${targetMetaRule.yearLabel})</strong> is dragged to $${state.value.toLocaleString()}, but the table lists $${targetMetaRule.targetValue.toLocaleString()}.`);
+        }
+        }
+        }
+
+        if (totalMatchedCount < 12 && errors.length === 0) {
+        errors.push("Make sure you configure and map all 12 bar column entries completely before submitting.");
+        }
+
+        isLocked = true;
+        document.querySelectorAll('.bar, .bar-select').forEach(element => {
+        element.classList.add('locked-component');
+        element.classList.remove('active');
+        });
+
+        if (errors.length === 0) {
+        feedbackDiv.className = 'success';
+        feedbackDiv.innerHTML = "🎉 Congratulations! You have accurately mapped and grouped all 12 target country data frequency profiles successfully!";
+        playSuccessSound();
+        guideline.style.display = 'none';
+        } else {
+        feedbackDiv.className = 'error';
+        feedbackDiv.innerHTML = `<h4>Check your configuration metrics mismatches:</h4>` + errors.join('<br>');
+        }
+
+        document.querySelectorAll('.bar-value-bubble').forEach(b => b.style.display = 'none');
+
+        actionArea.innerHTML = '<button id="reset-btn" class="action-button btn-reset">Restart Experience</button>';
+        document.getElementById('reset-btn').addEventListener('click', resetExperience);
+        }
+
+        function resetExperience() {
+        isLocked = false;
+        activeBarIndex = null;
+        isDragging = false;
+        barStates = Array.from({ length: 12 }, () => ({ selectedId: '', value: 0 }));
+
+        for (let i = 0; i < 12; i++) {
+        const bar = document.getElementById(`bar-${i}`);
+        const select = document.getElementById(`select-${i}`);
+
+        bar.style.height = '0px';
+        bar.style.backgroundColor = '#d1d1d1';
+        bar.classList.remove('locked-component', 'active');
+
+        select.classList.remove('locked-component');
+        select.value = '';
+
+        const bubble = document.getElementById(`bubble-${i}`);
+        bubble.style.display = 'none';
+        bubble.style.bottom = '0px';
+        }
+
+        updateDropdownOptions();
+        guideline.style.display = 'none';
+        feedbackDiv.innerHTML = '';
+        feedbackDiv.className = '';
+
+        actionArea.innerHTML = '<button id="submit-btn" class="action-button btn-submit">Submit Answer</button>';
+        document.getElementById('submit-btn').addEventListener('click', processSubmission);
+        }
+
+        document.getElementById('submit-btn').addEventListener('click', processSubmission);
+    </script>
+</body>
+</html>
